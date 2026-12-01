@@ -12,7 +12,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Registers the file and mortar items for every supported material. */
+/** Registers the file, mortar and hammer items for every supported material. */
 public final class ToolRegistration {
 
     private static final DeferredRegister.Items ITEMS =

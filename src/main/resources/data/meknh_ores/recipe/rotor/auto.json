@@ -1,0 +1,16 @@
+{
+  "type": "meknh_ores:crafting_shaped",
+  "auto": true,
+  "category": "misc",
+  "material": "c:ingots",
+  "pattern": [
+    "RPR",
+    "P P",
+    "RPR"
+  ],
+  "key": {
+    "P": { "tag": "c:plates" },
+    "R": { "tag": "c:rods" }
+  },
+  "result": { "tag": "c:rotors", "count": 1 }
+}
