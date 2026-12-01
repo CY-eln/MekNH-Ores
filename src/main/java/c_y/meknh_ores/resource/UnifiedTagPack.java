@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import c_y.meknh_ores.MekNHOres;
 import c_y.meknh_ores.api.item.ItemRegistration;
 import c_y.meknh_ores.recipe.tools.ToolRegistration;
+import c_y.meknh_ores.recipe.tools.ToolType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -125,8 +126,13 @@ public final class UnifiedTagPack implements PackResources {
     private static void collectToolTags(Map<String, Set<String>> values) {
         for (ResourceLocation id : ToolRegistration.tools().keySet()) {
             String path = id.getPath();
-            String type = path.startsWith("file_") ? "file"
-                    : path.startsWith("mortar_") ? "mortar" : null;
+            String type = null;
+            for (ToolType toolType : ToolType.values()) {
+                if (path.startsWith(toolType.id() + "_")) {
+                    type = toolType.id();
+                    break;
+                }
+            }
             if (type == null) {
                 continue;
             }

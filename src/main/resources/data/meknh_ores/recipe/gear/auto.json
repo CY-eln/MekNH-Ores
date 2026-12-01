@@ -1,0 +1,16 @@
+{
+  "type": "meknh_ores:crafting_shaped",
+  "auto": true,
+  "category": "misc",
+  "material": "c:ingots",
+  "pattern": [
+    "NIN",
+    "I I",
+    "NIN"
+  ],
+  "key": {
+    "I": { "tag": "c:ingots" },
+    "N": { "tag": "c:nuggets" }
+  },
+  "result": { "tag": "c:gears", "count": 1 }
+}

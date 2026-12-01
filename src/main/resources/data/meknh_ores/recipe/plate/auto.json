@@ -1,0 +1,12 @@
+{
+  "type": "meknh_ores:durability_shapeless",
+  "auto": true,
+  "category": "misc",
+  "material": "c:ingots",
+  "ingredients": [
+    { "tag": "c:tools/hammer" },
+    { "tag": "c:ingots" },
+    { "tag": "c:ingots" }
+  ],
+  "result": { "tag": "c:plates", "count": 1 }
+}

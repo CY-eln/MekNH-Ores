@@ -4,6 +4,7 @@ import c_y.meknh_ores.OresConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -11,6 +12,8 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -18,7 +21,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Places the parts of all veins intersecting the current chunk.
@@ -74,21 +79,45 @@ public final class OreVeinFeature extends Feature<NoneFeatureConfiguration> {
         return placed > 0;
     }
 
+    private static final Map<Block, Boolean> ORIGINAL_ORE_CACHE = new ConcurrentHashMap<>();
+
     private static void clearOriginalOres(WorldGenLevel level, ChunkPos chunk) {
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        if (!(level instanceof WorldGenRegion region)) {
+            return;
+        }
+        ChunkAccess chunkAccess = region.getChunk(chunk.x, chunk.z);
+        if (chunkAccess == null) {
+            return;
+        }
+
         int cleared = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
-            for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-                for (int y = minY; y < maxY; y++) {
-                    pos.set(x, y, z);
-                    BlockState state = level.getBlockState(pos);
-                    if (!isOriginalOre(state)) {
-                        continue;
+        for (int sectionIndex = 0; sectionIndex < chunkAccess.getSectionsCount(); sectionIndex++) {
+            LevelChunkSection section = chunkAccess.getSection(sectionIndex);
+            if (section == null || section.hasOnlyAir() || !section.maybeHas(OreVeinFeature::isOriginalOre)) {
+                continue;
+            }
+
+            int sectionY = level.getSectionYFromSectionIndex(sectionIndex);
+            int baseY = sectionY << 4;
+            for (int localY = 0; localY < 16; localY++) {
+                int y = baseY + localY;
+                if (level.isOutsideBuildHeight(y)) {
+                    continue;
+                }
+                BlockState filler = null;
+                for (int localX = 0; localX < 16; localX++) {
+                    for (int localZ = 0; localZ < 16; localZ++) {
+                        if (!isOriginalOre(section.getBlockState(localX, localY, localZ))) {
+                            continue;
+                        }
+                        if (filler == null) {
+                            filler = fillerFor(level, y);
+                        }
+                        pos.set(chunk.getMinBlockX() + localX, y, chunk.getMinBlockZ() + localZ);
+                        level.setBlock(pos, filler, Block.UPDATE_CLIENTS);
+                        cleared++;
                     }
-                    level.setBlock(pos, fillerFor(level, y), Block.UPDATE_CLIENTS);
-                    cleared++;
                 }
             }
         }
@@ -103,7 +132,11 @@ public final class OreVeinFeature extends Feature<NoneFeatureConfiguration> {
         if (state.isAir()) {
             return false;
         }
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return ORIGINAL_ORE_CACHE.computeIfAbsent(state.getBlock(), OreVeinFeature::isOriginalOreBlock);
+    }
+
+    private static boolean isOriginalOreBlock(Block block) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
         String path = id.getPath().toLowerCase(Locale.ROOT);
         if (path.equals("glowstone")) {
             return true;

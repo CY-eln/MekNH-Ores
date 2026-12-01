@@ -1,0 +1,11 @@
+{
+  "type": "meknh_ores:durability_shapeless",
+  "auto": true,
+  "category": "misc",
+  "material": "c:ingots",
+  "ingredients": [
+    { "tag": "c:tools/file" },
+    { "tag": "c:ingots" }
+  ],
+  "result": { "tag": "c:rods", "count": 2 }
+}

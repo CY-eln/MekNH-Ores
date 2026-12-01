@@ -8,7 +8,6 @@ import c_y.meknh_ores.api.item.ItemRegistration;
 import c_y.meknh_ores.api.model.OreTextureRegistry;
 import c_y.meknh_ores.data.RemovalData;
 import c_y.meknh_ores.network.RemovalNetwork;
-import c_y.meknh_ores.recipe.AnvilCrushingHandler;
 import c_y.meknh_ores.recipe.RecipeRegistration;
 import c_y.meknh_ores.recipe.tools.ToolRegistration;
 import c_y.meknh_ores.resource.UnifiedResourceIndex;
@@ -64,7 +63,6 @@ public final class MekNHOres {
         OreWorldgen.register(modEventBus);
         modEventBus.addListener(RemovalNetwork::register);
         NeoForge.EVENT_BUS.addListener(RemovalNetwork::onLogin);
-        NeoForge.EVENT_BUS.addListener(AnvilCrushingHandler::onEntityTick);
         NeoForge.EVENT_BUS.addListener(UnifiedResourceIndex::onTagsUpdated);
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> {
             AddVeinBiomeModifier.prepare(event.getServer());

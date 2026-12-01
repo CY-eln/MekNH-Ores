@@ -20,8 +20,14 @@ public final class OresConfig {
     private static final List<String> DEFAULT_EXEMPT_MODS = List.of(
             "minecraft",
             "mekanism",
+            "mekanismgenerators"
+    );
+
+    private static final List<String> DEFAULT_CANONICAL_PRIORITY = List.of(
+            "meknh_ores",
+            "mekanism",
             "mekanismgenerators",
-            "ad_astra"
+            "minecraft"
     );
 
     /**
@@ -51,6 +57,7 @@ public final class OresConfig {
     public static final ModConfigSpec.BooleanValue HIDE_NUGGETS;
     public static final ModConfigSpec.BooleanValue HIDE_DUSTS;
     public static final ModConfigSpec.BooleanValue HIDE_STORAGE_BLOCKS;
+    public static final ModConfigSpec.BooleanValue HIDE_DUPLICATE_VARIANTS;
     public static final ModConfigSpec.BooleanValue HIDE_ONLY_IF_CANONICAL_EXISTS;
     public static final ModConfigSpec.BooleanValue LOG_HIDDEN_ITEMS;
 
@@ -60,7 +67,7 @@ public final class OresConfig {
         builder.push("unification");
         builder.comment(
                 "Mod namespaces that are allowed to keep their ores and ingots.",
-                "Mekanism and Ad Astra are exempt by default.  'minecraft' is always exempt even",
+                "Mekanism is exempt by default.  'minecraft' is always exempt even",
                 "if it is removed from this list."
         );
         EXEMPT_MODS = builder.defineListAllowEmpty(
@@ -123,11 +130,12 @@ public final class OresConfig {
 
         builder.comment(
                 "Order used to choose the representative item for a material.",
-                "Only namespaces present in the pack matter; the first matching namespace wins."
+                "MekNH Ores items are preferred, then Mekanism and vanilla; only namespaces",
+                "present in the pack matter, and the first matching namespace wins."
         );
         CANONICAL_PRIORITY = builder.defineListAllowEmpty(
                 "canonical_priority",
-                List.of("mekanism", "ad_astra", "minecraft"),
+                DEFAULT_CANONICAL_PRIORITY,
                 () -> "minecraft",
                 OresConfig::isValidNamespace
         );
@@ -191,11 +199,17 @@ public final class OresConfig {
         builder.comment("Hide whitelisted, non-exempt storage blocks in JEI.");
         HIDE_STORAGE_BLOCKS = builder.define("hide_storage_blocks", true);
         builder.comment(
-                "When true, an item is only hidden if an exempt canonical item exists for the",
-                "same material.  Useful if the pack contains unique materials that only one",
-                "non-exempt mod provides."
+                "Hide non-canonical duplicate items in JEI even when they are not in the",
+                "cleanup whitelist.  Canonical priority is still respected, and the only",
+                "available item for a material is always kept."
         );
-        HIDE_ONLY_IF_CANONICAL_EXISTS = builder.define("hide_only_if_canonical_exists", false);
+        HIDE_DUPLICATE_VARIANTS = builder.define("hide_duplicate_variants", true);
+        builder.comment(
+                "When true, an item is only hidden if an exempt canonical item exists for the",
+                "same material.  This keeps the only available item visible when neither",
+                "MekNH Ores nor Mekanism provides that material."
+        );
+        HIDE_ONLY_IF_CANONICAL_EXISTS = builder.define("hide_only_if_canonical_exists", true);
         builder.comment("Log the total number of stacks hidden from JEI.");
         LOG_HIDDEN_ITEMS = builder.define("log_hidden_items", true);
         builder.pop();
@@ -248,14 +262,26 @@ public final class OresConfig {
             case ORE -> getBoolean(HIDE_ORES, true);
             case RAW_MATERIAL -> getBoolean(HIDE_RAW_MATERIALS, true);
             case INGOT -> getBoolean(HIDE_INGOTS, true);
-            case NUGGET -> getBoolean(HIDE_NUGGETS, false);
-            case DUST -> getBoolean(HIDE_DUSTS, false);
-            case STORAGE_BLOCK -> getBoolean(HIDE_STORAGE_BLOCKS, false);
+            case NUGGET -> getBoolean(HIDE_NUGGETS, true);
+            case DUST -> getBoolean(HIDE_DUSTS, true);
+            case STORAGE_BLOCK -> getBoolean(HIDE_STORAGE_BLOCKS, true);
         };
     }
 
     public static boolean hideOnlyIfCanonicalExists() {
-        return getBoolean(HIDE_ONLY_IF_CANONICAL_EXISTS, false);
+        return getBoolean(HIDE_ONLY_IF_CANONICAL_EXISTS, true);
+    }
+
+    public static boolean hideDuplicateVariants() {
+        return getBoolean(HIDE_DUPLICATE_VARIANTS, true);
+    }
+
+    /** Namespaces whose items are always kept visible and are preferred as canonical. */
+    public static boolean isPreferredNamespace(String namespace) {
+        return namespace.equals(MekNHOres.MODID)
+                || namespace.equals("mekanism")
+                || namespace.equals("mekanismgenerators")
+                || namespace.equals("minecraft");
     }
 
     /**
@@ -367,7 +393,10 @@ public final class OresConfig {
 
     /** Lower index means higher priority.  Unknown namespaces sort after all configured ones. */
     public static int canonicalPriority(String namespace) {
-        List<? extends String> values = getStringList(CANONICAL_PRIORITY, List.of("mekanism", "ad_astra", "minecraft"));
+        if (MekNHOres.MODID.equals(namespace)) {
+            return -1;
+        }
+        List<? extends String> values = getStringList(CANONICAL_PRIORITY, DEFAULT_CANONICAL_PRIORITY);
         int index = 0;
         for (String value : values) {
             if (normalizeNamespace(value).equals(namespace)) {
@@ -379,7 +408,7 @@ public final class OresConfig {
     }
 
     public static List<String> canonicalPriorityList() {
-        List<? extends String> values = getStringList(CANONICAL_PRIORITY, List.of("mekanism", "ad_astra", "minecraft"));
+        List<? extends String> values = getStringList(CANONICAL_PRIORITY, DEFAULT_CANONICAL_PRIORITY);
         List<String> result = new ArrayList<>(values.size());
         for (String value : values) {
             String namespace = normalizeNamespace(value);

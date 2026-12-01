@@ -139,28 +139,38 @@ public final class UnifiedResourceIndex {
         if (OresConfig.isExplicitCleanupItem(id)) {
             return true;
         }
-        if (!isForeign(id)) {
+        String namespace = id.getNamespace();
+        if (OresConfig.isPreferredNamespace(namespace)) {
             return false;
         }
         Set<Variant> variants = variantsByItem.get(id);
         if (variants == null || variants.isEmpty()) {
             return false;
         }
+
+        // Never hide an item that is the canonical representative of at least one family.
         for (Variant variant : variants) {
-            if (!isCleanupVariant(variant)) {
+            UnifiedResource resource = resources.get(new ResourceKey(variant.kind(), variant.material()));
+            if (resource != null && resource.canonical().equals(id)) {
+                return false;
+            }
+        }
+
+        for (Variant variant : variants) {
+            if (!OresConfig.hideDuplicateVariants() && !OresConfig.hide(variant.kind())) {
                 continue;
             }
-            if (!OresConfig.hide(variant.kind())
-                    && !OresConfig.isDataCleanupMaterial(variant.kind(), variant.material())) {
+            UnifiedResource resource = resources.get(new ResourceKey(variant.kind(), variant.material()));
+            if (resource == null) {
                 continue;
             }
-            if (OresConfig.hideOnlyIfCanonicalExists()) {
-                UnifiedResource resource = resources.get(new ResourceKey(variant.kind(), variant.material()));
-                if (resource == null || !resource.canonicalExempt()) {
-                    continue;
-                }
+            ResourceLocation canonical = resource.canonical();
+            if (!OresConfig.isPreferredNamespace(canonical.getNamespace())) {
+                continue;
             }
-            return true;
+            if (!canonical.equals(id)) {
+                return true;
+            }
         }
         return false;
     }
