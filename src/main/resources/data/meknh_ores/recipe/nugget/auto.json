@@ -1,0 +1,13 @@
+{
+  "type": "meknh_ores:durability_shapeless",
+  "auto": true,
+  "category": "misc",
+  "material": "c:nuggets",
+  "ingredients": [
+    { "tag": "c:nuggets" }, { "tag": "c:nuggets" }, { "tag": "c:nuggets" },
+    { "tag": "c:nuggets" }, { "tag": "c:nuggets" }, { "tag": "c:nuggets" },
+    { "tag": "c:nuggets" }, { "tag": "c:nuggets" }, { "tag": "c:nuggets" }
+  ],
+  "result": { "tag": "c:ingots", "count": 1 },
+  "blacklist": [ "c:nuggets/iron", "c:nuggets/gold" ]
+}
